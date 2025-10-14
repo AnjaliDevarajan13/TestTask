@@ -1,123 +1,121 @@
 <template>
-  <div>
-    <div v-if="loading" class="text-center py-8 text-lg text-gray-600">
-      Loading tasks...
-    </div>
+    <div class="p-4 max-w-2xl mx-auto">
+        <div class="flex justify-between items-center mb-4">
+            <h1 class="text-xl font-bold">Tasks</h1>
+            <button @click="showCreateModal = true"
+                    class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600">
+                + Create Task
+            </button>
+        </div>
 
-    <div v-else-if="error" class="text-center py-8 text-lg text-red-600">
-      {{ error }}
-    </div>
-
-    <div v-else>
+        <!-- Filters -->
         <div class="flex gap-2 mb-4">
-            <button :class="{ active: filter === 'all' }" @click="applyFilter('all')">All</button>
-            <button :class="{ active: filter === 'completed' }" @click="applyFilter('completed')">Completed</button>
-            <button :class="{ active: filter === 'pending' }" @click="applyFilter('pending')">Pending</button>
+            <button v-for="f in filters"
+                    :key="f.value"
+                    @click="setFilter(f.value)"
+                    :class="['px-3 py-1 rounded', filter === f.value ? 'bg-blue-500 text-white' : 'bg-gray-200']">
+                {{ f.label }}
+            </button>
         </div>
 
-        <div v-if="tasks.length === 0" class="text-center py-8 text-lg text-gray-500">
-            No tasks yet
-        </div>
+        <!-- Loading / Error -->
+        <div v-if="loading" class="text-center py-8 text-gray-600">Loading tasks...</div>
+        <div v-else-if="error" class="text-center py-8 text-red-600">{{ error }}</div>
 
-        <div v-else class="space-y-4">
-            <Card v-for="task in tasks" :key="task.id">
-                <CardHeader>
-                    <div class="flex justify-between items-center">
-                        <CardTitle>{{ task.title }}</CardTitle>
-                        <span :class="[
-                  'px-3 py-1 rounded-full text-xs font-bold',
-                  task.isCompleted ? 'bg-green-500 text-white' : 'bg-amber-500 text-white'
-                ]">
-                            {{ task.isCompleted ? 'Completed' : 'Pending' }}
-                        </span>
-                    </div>
-                    <CardDescription>{{ task.description }}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div class="flex gap-5 text-xs text-gray-500">
-                        <small>Created: {{ formatDate(task.createdAt) }}</small>
-                        <small v-if="task.completedAt">Completed: {{ formatDate(task.completedAt) }}</small>
-                    </div>
-                    <button @click="deleteTask(task.id)" class="text-red-500 text-xs">Delete</button>
-                    <input type="checkbox" :checked="task.isCompleted" @change="toggleTask(task.id, !task.isCompleted)" />
+        <!-- Task list -->
+        <div v-else>
+            <div v-if="tasks.length === 0" class="text-center py-8 text-gray-500">No tasks found</div>
 
-                </CardContent>
-            </Card>
+            <div v-else class="space-y-4">
+                <div v-for="task in tasks"
+                     :key="task.id"
+                     class="p-4 border rounded flex justify-between items-center">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" :checked="task.isCompleted" @change="toggleTaskStatus(task)" />
+                            <span :class="task.isCompleted ? 'line-through text-gray-500' : ''">{{ task.title }}</span>
+                        </div>
+                        <div class="text-sm text-gray-600">{{ task.description }}</div>
+                        <div class="text-xs text-gray-400 mt-1">
+                            Created: {{ formatDate(task.createdAt) }}
+                            <span v-if="task.completedAt"> | Completed: {{ formatDate(task.completedAt) }}</span>
+                        </div>
+                    </div>
+
+                    <button @click="deleteTask(task.id)" class="text-red-500 text-sm">Delete</button>
+                </div>
+            </div>
         </div>
     </div>
-  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import Card from '@/components/ui/Card.vue'
-import CardHeader from '@/components/ui/CardHeader.vue'
-import CardTitle from '@/components/ui/CardTitle.vue'
-import CardDescription from '@/components/ui/CardDescription.vue'
-import CardContent from '@/components/ui/CardContent.vue'
+    import { ref, onMounted } from 'vue';
+    import api from '@/services/api';
 
-interface TaskItem {
-  id: string
-  title: string
-  description: string
-  isCompleted: boolean
-  createdAt: string
-  completedAt?: string
-}
-
-const tasks = ref<TaskItem[]>([])
-const loading = ref(true)
-const error = ref<string | null>(null)
-
-//Added DeleteTask Function
-const deleteTask = async (id: string) => {
-    try {
-        await api.deleteTask(id)
-        tasks.value = tasks.value.filter(t => t.id !== id)
-    } catch (err) {
-        alert('Failed to delete task')
+    interface TaskItem {
+        id: string;
+        title: string;
+        description: string;
+        isCompleted: boolean;
+        createdAt: string;
+        completedAt?: string;
     }
-}
 
-//Toggle task completion
-const toggleTask = async (id: string, isCompleted: boolean) => {
-    try {
-        await api.toggleTask(id, { isCompleted })
-        const task = tasks.value.find(t => t.id === id)
-        if (task) task.isCompleted = isCompleted
-    } catch (err) {
-        alert('Failed to update task')
-    }
-}
+    const tasks = ref<TaskItem[]>([]);
+    const loading = ref(true);
+    const error = ref<string | null>(null);
+    const filter = ref<string>('all');
 
-//Filter buttons
-const filter = ref('all')
-const applyFilter = (f: string) => {
-    filter.value = f
-    fetchTasks(f)
-}
+    const filters = [
+        { label: 'All', value: 'all' },
+        { label: 'Completed', value: 'completed' },
+        { label: 'Pending', value: 'pending' }
+    ];
 
-//Added API Service for connection
-import api from '@/services/api'
-
-    const fetchTasks = async (filter?: string) => {
-        loading.value = true
+    const fetchTasks = async () => {
+        loading.value = true;
         try {
-            const response = await api.getTasks(filter)
-            tasks.value = response.data
+            const response = await api.getTasks(filter.value === 'all' ? undefined : filter.value);
+            tasks.value = response.data;
         } catch (err) {
-            error.value = (err as Error).message
+            error.value = 'Failed to load tasks';
+            console.error(err);
         } finally {
-            loading.value = false
+            loading.value = false;
         }
-    }
-}
+    };
 
-const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleString()
-}
+    const setFilter = (f: string) => {
+        filter.value = f;
+        fetchTasks();
+    };
 
-onMounted(() => {
-  fetchTasks()
-})
+    const toggleTaskStatus = async (task: TaskItem) => {
+        try {
+            await api.toggleTask(task.id, !task.isCompleted);
+            task.isCompleted = !task.isCompleted;
+            task.completedAt = task.isCompleted ? new Date().toISOString() : undefined;
+        } catch (err) {
+            error.value = 'Failed to update task';
+            console.error(err);
+        }
+    };
+
+    const deleteTask = async (id: string) => {
+        try {
+            await api.deleteTask(id); // wait for backend
+            tasks.value = tasks.value.filter(t => t.id !== id); // update UI
+        } catch (err) {
+            error.value = 'Failed to delete task';
+            console.error(err);
+        }
+    };
+
+
+    const formatDate = (dateString: string) => new Date(dateString).toLocaleString();
+
+    onMounted(() => {
+        fetchTasks();
+    });
 </script>

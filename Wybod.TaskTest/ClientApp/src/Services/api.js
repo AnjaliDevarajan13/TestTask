@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: '/api'
+    baseURL: 'https://localhost:7067/api'
 });
 
 export default {
@@ -14,8 +14,8 @@ export default {
     createTask(payload) {
         return api.post('/tasks', payload);
     },
-    toggleTask(id, payload) {
-        return api.patch(`/tasks/${id}`, payload);
+    toggleTask(id, isCompleted) {
+        return api.patch(`/tasks/${id}`, isCompleted);
     },
     deleteTask(id) {
         return api.delete(`/tasks/${id}`);

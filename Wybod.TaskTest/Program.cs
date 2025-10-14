@@ -6,8 +6,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IDataContext, DataContext>();
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+builder.Services.AddCors(options =>
+{
+	options.AddPolicy("AllowFrontend", policy =>
+	{
+		policy.WithOrigins("http://localhost:5173")
+			  .AllowAnyHeader()
+			  .AllowAnyMethod();
+	});
+});
 
 var app = builder.Build();
+
+app.UseCors("AllowFrontend"); // before app.UseAuthorization()
 
 if (!app.Environment.IsDevelopment())
 {
