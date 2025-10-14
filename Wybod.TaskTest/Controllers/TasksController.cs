@@ -21,31 +21,69 @@ public class TasksController : ControllerBase
         return Ok(_repository.GetAll());
     }
 
+    // GET api/tasks/{id}
     [HttpGet("{id:guid}")]
     public ActionResult<TaskItem> GetTask(Guid id)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var task = _repository.GetById(id);
+        if (task == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(task);
     }
 
+    //POST api/tasks
     [HttpPost]
     public ActionResult<TaskItem> CreateTask(TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
-    }
+		if (task == null)
+		return BadRequest();
 
-    [HttpPut("{id:guid}")]
+		_repository.Create(task);
+
+		// Matches test expectation
+		return CreatedAtAction(nameof(GetTask), new { id = task.Id }, task);
+	}
+
+	[HttpPut("{id:guid}")]
     public IActionResult UpdateTask(Guid id, TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var updateTask = _repository.GetById(id);
+        if (updateTask == null)
+        {
+            return NotFound();
+        }
+
+        updateTask.Title = task.Title;
+        updateTask.Description = task.Description;
+        updateTask.IsCompleted = task.IsCompleted;
+
+        if (task.IsCompleted == true)
+        {
+            updateTask.CompletedAt = DateTime.Now;
+        }
+
+        var updated = _repository.Update(id, updateTask);
+        if(!updated)
+        {
+            return StatusCode(500, "Failed to update task.");
+        }
+
+        return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
     public IActionResult DeleteTask(Guid id)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var task = _repository.GetById(id);
+        if (task == null)
+        {
+            return NotFound();
+        }
+
+        _repository.Delete(id);
+        return NoContent();
     }
 }

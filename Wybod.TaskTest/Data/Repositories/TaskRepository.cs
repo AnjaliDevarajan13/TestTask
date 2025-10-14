@@ -40,7 +40,7 @@ public class TaskRepository : ITaskRepository
         NewTask.Title = task.Title;
         NewTask.Description = task.Description;
         NewTask.IsCompleted = task.IsCompleted;
-        NewTask.CreatedAt = DateTime.UtcNow;
+        NewTask.CreatedAt = DateTime.Now;
         NewTask.CompletedAt = task.CompletedAt;
 
         _dataContext.Tasks.Add(NewTask);
@@ -60,7 +60,7 @@ public class TaskRepository : ITaskRepository
 
         //Only update CompletedAt if IsCompleted is marked true.
         if(task.IsCompleted == true)
-            updateTask.CompletedAt = DateTime.UtcNow;
+            updateTask.CompletedAt = DateTime.Now;
 
         return true;
 	}
