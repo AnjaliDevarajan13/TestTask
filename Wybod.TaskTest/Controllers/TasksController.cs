@@ -1,51 +1,60 @@
-using Microsoft.AspNetCore.Mvc;
 using Wybod.TaskTest.Data.Models;
-using Wybod.TaskTest.Data.Repositories;
-
-namespace Wybod.TaskTest.Controllers;
+using Wybod.TaskTest.Services;
+using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("api/[controller]")]
 public class TasksController : ControllerBase
 {
-    private readonly ITaskRepository _repository;
+    private readonly TaskService _service;
 
-    public TasksController(ITaskRepository repository)
+    public TasksController(TaskService service)
     {
-        _repository = repository;
+        _service = service;
     }
 
     [HttpGet]
     public ActionResult<IEnumerable<TaskItem>> GetTasks()
-    {
-        return Ok(_repository.GetAll());
+    {   
+        var all_tasks = _service.GetAllTasks();
+        return Ok(all_tasks);
     }
+      
 
     [HttpGet("{id:guid}")]
     public ActionResult<TaskItem> GetTask(Guid id)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var task = _service.GetTaskById(id);
+        if (task == null) return NotFound("Task not found.");
+        return Ok(task);
     }
 
     [HttpPost]
-    public ActionResult<TaskItem> CreateTask(TaskItem task)
+    public ActionResult<TaskItem> Create(TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        try
+        {
+            var created = _service.CreateTask(task);
+            return CreatedAtAction(nameof(GetTask), new { id = created.Id }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
-
     [HttpPut("{id:guid}")]
-    public IActionResult UpdateTask(Guid id, TaskItem task)
+    public IActionResult Update(Guid id, TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var updated = _service.UpdateTask(id, task);
+        if (!updated) return NotFound("Task not found.");
+        return Ok(updated);
     }
 
     [HttpDelete("{id:guid}")]
-    public IActionResult DeleteTask(Guid id)
+    public IActionResult Delete(Guid id)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var deleted = _service.DeleteTask(id);
+        if (!deleted) return NotFound("Task not found.");
+        return Ok(deleted);
     }
 }
