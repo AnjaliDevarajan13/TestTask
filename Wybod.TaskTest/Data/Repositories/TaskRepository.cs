@@ -24,27 +24,45 @@ public class TaskRepository : ITaskRepository
         return _dataContext.Tasks;
     }
 
-    public TaskItem? GetById(Guid id)
+    public TaskItem? GetById(Guid Id)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        return _dataContext.Tasks.FirstOrDefault(t => t.Id == Id);
     }
+
 
     public TaskItem Create(TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        _dataContext.Tasks.Add(task);
+        _dataContext.Save();
+        return task;
     }
 
-    public bool Update(Guid  id, TaskItem task)
+    public bool Update(Guid Id, TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var existing = _dataContext.Tasks.FirstOrDefault(t => t.Id == Id);
+        if (existing == null)
+            return false;
+
+        existing.Title = task.Title;
+        existing.Description = task.Description;
+        existing.IsCompleted = task.IsCompleted;
+        existing.Priority = task.Priority;
+        existing.CompletedAt = task.CompletedAt;
+
+        _dataContext.Save();
+
+        return true;
     }
 
-    public bool Delete(Guid id)
+    public bool Delete(Guid Id)
     {
-        // TODO: Implement
-        return false;
+        var existing = _dataContext.Tasks.FirstOrDefault(t => t.Id == Id);
+        if (existing == null)
+            return false;
+
+        _dataContext.Tasks.Remove(existing);
+        _dataContext.Save();
+        return true;
+
     }
 }

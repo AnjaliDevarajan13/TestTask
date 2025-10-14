@@ -1,11 +1,18 @@
 using Wybod.TaskTest.Data;
 using Wybod.TaskTest.Data.Repositories;
+using Wybod.TaskTest.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddScoped<IDataContext, DataContext>();
+builder.Services.AddSingleton<IDataContext, DataContext>();
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = null;
+    });
 
 var app = builder.Build();
 
