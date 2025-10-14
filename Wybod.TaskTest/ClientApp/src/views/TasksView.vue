@@ -30,10 +30,22 @@
             <CardDescription>{{ task.description }}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div class="flex gap-5 text-xs text-gray-500">
-              <small>Created: {{ formatDate(task.createdAt) }}</small>
-              <small v-if="task.completedAt">Completed: {{ formatDate(task.completedAt) }}</small>
-            </div>
+              <div class="flex gap-5 text-xs text-gray-500">
+                  <small>Created: {{ formatDate(task.createdAt) }}</small>
+                  <small v-if="task.completedAt">Completed: {{ formatDate(task.completedAt) }}</small>
+              </div>
+              <button @click="deleteTask(task.id)" class="text-red-500 text-xs">Delete</button>
+              <script>
+                      const deleteTask = async (id: string) => {
+                      try {
+                          await api.deleteTask(id)
+                          tasks.value = tasks.value.filter(t => t.id !== id)
+                      } catch (err) {
+                          alert('Failed to delete task')
+                      }
+                  }
+              </script>
+
           </CardContent>
         </Card>
       </div>
@@ -62,18 +74,19 @@ const tasks = ref<TaskItem[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
-const fetchTasks = async () => {
-  try {
-    const response = await fetch('/api/tasks')
-    if (!response.ok) {
-      throw new Error('Failed to fetch tasks')
+    import api from '@/services/api'
+
+    const fetchTasks = async (filter?: string) => {
+        loading.value = true
+        try {
+            const response = await api.getTasks(filter)
+            tasks.value = response.data
+        } catch (err) {
+            error.value = (err as Error).message
+        } finally {
+            loading.value = false
+        }
     }
-    tasks.value = await response.json()
-  } catch (err) {
-    error.value = (err as Error).message
-  } finally {
-    loading.value = false
-  }
 }
 
 const formatDate = (dateString: string): string => {
