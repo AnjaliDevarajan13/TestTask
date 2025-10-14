@@ -90,6 +90,13 @@ const toggleTask = async (id: string, isCompleted: boolean) => {
     }
 }
 
+//Filter buttons
+const filter = ref('all')
+const applyFilter = (f: string) => {
+    filter.value = f
+    fetchTasks(f)
+}
+
 //Added API Service for connection
 import api from '@/services/api'
 
