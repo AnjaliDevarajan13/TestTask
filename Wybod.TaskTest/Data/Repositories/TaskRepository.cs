@@ -1,3 +1,5 @@
+using System;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Wybod.TaskTest.Data.Models;
 
 namespace Wybod.TaskTest.Data.Repositories;
@@ -26,25 +28,51 @@ public class TaskRepository : ITaskRepository
 
     public TaskItem? GetById(Guid id)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+		return _dataContext.Tasks.FirstOrDefault(t => t.Id == id);
     }
 
     public TaskItem Create(TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
+        var NewTask = task;
+        
+        // For clarity of field matching.
+        NewTask.Id = Guid.NewGuid();
+        NewTask.Title = task.Title;
+        NewTask.Description = task.Description;
+        NewTask.IsCompleted = task.IsCompleted;
+        NewTask.CreatedAt = DateTime.UtcNow;
+        NewTask.CompletedAt = task.CompletedAt;
+
+        _dataContext.Tasks.Add(NewTask);
+        return task;
+
     }
 
     public bool Update(Guid  id, TaskItem task)
     {
-        // TODO: Implement
-        throw new NotImplementedException();
-    }
+        var updateTask = _dataContext.Tasks.FirstOrDefault(t => t.Id == id);
+        if (updateTask == null)
+            return false;
+
+        updateTask.Title = task.Title;
+        updateTask.Description = task.Description;
+        updateTask.IsCompleted = task.IsCompleted;
+
+        //Only update CompletedAt if IsCompleted is marked true.
+        if(task.IsCompleted == true)
+            updateTask.CompletedAt = DateTime.UtcNow;
+
+        return true;
+	}
 
     public bool Delete(Guid id)
     {
-        // TODO: Implement
-        return false;
+        var task = _dataContext.Tasks.FirstOrDefault(t => t.Id == id);
+
+        if (task == null)
+            return false;
+
+        _dataContext.Tasks.Remove(task);
+        return true;
     }
 }
